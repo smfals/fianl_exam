@@ -1,0 +1,296 @@
+﻿// 今日页：问候语 + 格言（先缓存后网络 + 离线回退）+ 专注/习惯数据 + 快捷按钮
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../models/quote.dart';
+import '../providers/app_state.dart';
+import '../services/api_service.dart';
+import '../services/db_service.dart';
+import '../widgets/state_views.dart';
+import '../services/login_service.dart';
+import 'focus_page.dart';
+import 'habits_page.dart';
+import 'login_page.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override State<HomePage> createState() => _State();
+}
+
+class _State extends State<HomePage> {
+  Quote? _quote;
+  int _focusMin = 0;
+  (int, int) _habitProgress = (0, 0);
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _boot();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 注册 AppState 监听：习惯打卡后回到此 Tab 时自动刷新
+    final app = context.read<AppState>();
+    app.addListener(_onAppChanged);
+  }
+
+  @override void dispose() {
+    context.read<AppState>().removeListener(_onAppChanged);
+    super.dispose();
+  }
+
+  void _onAppChanged() => _boot();
+
+  Future<void> _boot() async {
+    setState(() => _loading = true);
+    // 格言：先缓存后网络（内部已处理）
+    final quote = await ApiService.instance.fetchQuote();
+    final focusMin = await DbService.instance.todayFocusMinutes();
+    final progress = await DbService.instance.todayHabitProgress();
+    if (!mounted) return;
+    setState(() {
+      _quote = quote;
+      _focusMin = focusMin;
+      _habitProgress = progress;
+      _loading = false;
+    });
+  }
+
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 6) return '夜深了';
+    if (h < 11) return '早安';
+    if (h < 14) return '午安';
+    if (h < 18) return '下午好';
+    return '晚上好';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final user = context.watch<AppState>().user;
+    final name = user?.nickname ?? '同学';
+    final (done, total) = _habitProgress;
+    final pct = total == 0 ? 0.0 : done / total;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text('心流', style: TextStyle(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_rounded),
+            tooltip: '退出登录',
+            onPressed: () => _confirmLogout(),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: LoadingDots())
+          : RefreshIndicator(
+              onRefresh: _boot,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+                children: [
+                  // 问候卡
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${_greeting()}，$name', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 4),
+                        Text(
+                          DateFormat('M月d日 EEEE', 'zh_CN').format(DateTime.now()),
+                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 格言卡
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: theme.cardColor,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 2))],
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(width: 3, height: 54, decoration: BoxDecoration(color: theme.colorScheme.primary, borderRadius: BorderRadius.circular(2))),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('“${_quote?.text ?? ''}”',
+                                style: TextStyle(fontSize: 16, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 4),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(_quote?.from != null && _quote!.from.isNotEmpty ? '—— ${_quote!.from}' : '',
+                                  style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 双卡（专注 / 习惯）
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: theme.cardColor,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 12, offset: const Offset(0, 2))],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('今日专注', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                              const SizedBox(height: 4),
+                              Row(children: [
+                                Text('$_focusMin', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: theme.colorScheme.primary)),
+                                const SizedBox(width: 6),
+                                Text('分钟', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                              ]),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: theme.cardColor,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 12, offset: const Offset(0, 2))],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('习惯完成', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                              const SizedBox(height: 4),
+                              Row(children: [
+                                Text('$done/$total', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: theme.colorScheme.primary)),
+                              ]),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 进度条
+                  Row(
+                    children: [
+                      Text('今日进度', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                      const Spacer(),
+                      Text('${(pct * 100).round()}%', style: TextStyle(fontSize: 12, color: theme.colorScheme.primary, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(7),
+                    child: LinearProgressIndicator(
+                      value: pct, minHeight: 10,
+                      backgroundColor: theme.colorScheme.primary.withOpacity(0.08),
+                      valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+
+                  // 快捷按钮
+                  Row(
+                    children: [
+                      Expanded(child: _quickBtn(context, Icons.timer_rounded, '开始专注', theme.colorScheme.primary, () {
+                        context.read<AppState>().setTabCallback?.call(1);
+                      })),
+                      const SizedBox(width: 12),
+                      Expanded(child: _quickBtn(context, Icons.list_alt_rounded, '我的习惯', theme.colorScheme.secondary, () {
+                        context.read<AppState>().setTabCallback?.call(2);
+                      })),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // 小贴士
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('小贴士', style: TextStyle(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
+                        const SizedBox(height: 4),
+                        Text('完成一个番茄钟后，记得休息 5 分钟，让大脑放松一下。',
+                          style: TextStyle(fontSize: 12, color: Colors.grey.shade700, height: 1.5)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _quickBtn(BuildContext ctx, IconData icon, String label, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 54,
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, color: Colors.white, size: 20),
+          const SizedBox(width: 8),
+          Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _confirmLogout() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('退出登录？'),
+        content: const Text('清除昵称后，下次打开需要重新填写。习惯与专注数据保留。'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('退出')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await LoginService.instance.logout();
+    if (!mounted) return;
+    context.read<AppState>().setUser(null);
+    Navigator.pushReplacementNamed(context, LoginPage.routeName);
+  }
+}
+
+

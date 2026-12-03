@@ -1,0 +1,41 @@
+name: focusflow
+description: "心流 FocusFlow —— 专注计时 · 习惯打卡 · 心情记录"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # ===== 第8课：跨组件状态共享 =====
+  provider: ^6.1.2
+
+  # ===== 第10课：本地存储四件套 =====
+  sqflite: ^2.4.1
+  shared_preferences: ^2.3.4
+  flutter_secure_storage: ^9.2.4
+  path_provider: ^2.1.5
+  path: ^1.9.1
+
+  # ===== 第11课：网络 =====
+  http: ^1.2.2
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# 钉版本避免 package:jni 导致 ClassNotFoundException（真机上）
+dependency_overrides:
+  path_provider_android: 2.2.17
+  shared_preferences_android: 2.4.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/quotes.json
