@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/habit.dart';
 import '../providers/app_state.dart';
 import '../services/db_service.dart';
@@ -78,16 +79,17 @@ class _State extends State<HabitEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final S = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final editing = widget.habit != null;
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent, elevation: 0,
-        title: Text(editing ? '编辑习惯' : '新建习惯', style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(editing ? S.habitEditExisting : S.habitEditNew, style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           TextButton(onPressed: _saving ? null : _save,
-            child: const Text('保存', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+            child: Text(S.save, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
         ],
       ),
       body: Form(
@@ -97,36 +99,36 @@ class _State extends State<HabitEditorPage> {
           padding: const EdgeInsets.all(20),
           children: [
             // 名称
-            _label('习惯名称 *'),
+            _label(S.habitName),
             TextFormField(
               controller: _nameCtrl,
               textCapitalization: TextCapitalization.sentences,
-              decoration: _inputDecoration('例如：每天阅读 30 分钟'),
+              decoration: _inputDecoration(S.habitNameHint),
               validator: (v) {
-                if (v == null || v.trim().isEmpty) return '请输入习惯名称';
-                if (v.trim().length > 20) return '名称不超过 20 个字';
+                if (v == null || v.trim().isEmpty) return S.habitNameEmpty;
+                if (v.trim().length > 20) return S.habitNameTooLong;
                 return null;
               },
             ),
             const SizedBox(height: 16),
 
             // 目标
-            _label('每周目标（次）*'),
+            _label(S.habitTarget),
             TextFormField(
               controller: _targetCtrl,
               keyboardType: TextInputType.number,
-              decoration: _inputDecoration('1 ~ 7'),
+              decoration: _inputDecoration(S.habitTargetHint),
               validator: (v) {
-                if (v == null || v.trim().isEmpty) return '请输入每周目标';
+                if (v == null || v.trim().isEmpty) return S.habitTargetEmpty;
                 final re = RegExp(r'^[1-7]$');
-                if (!re.hasMatch(v.trim())) return '请输入 1 ~ 7 的整数';
+                if (!re.hasMatch(v.trim())) return S.habitTargetInvalid;
                 return null;
               },
             ),
             const SizedBox(height: 20),
 
             // 图标选择
-            _label('选择图标'),
+            _label(S.habitIcon),
             Wrap(
               spacing: 10, runSpacing: 10,
               children: List.generate(_icons.length, (i) {
@@ -151,7 +153,7 @@ class _State extends State<HabitEditorPage> {
             const SizedBox(height: 20),
 
             // 颜色选择
-            _label('选择颜色'),
+            _label(S.habitColor),
             Wrap(
               spacing: 12, runSpacing: 12,
               children: List.generate(_colors.length, (i) {
@@ -181,7 +183,7 @@ class _State extends State<HabitEditorPage> {
                 style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
                 child: _saving
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(editing ? '保存修改' : '保存习惯', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    : Text(editing ? S.saveEdit : S.saveHabit, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               ),
             ),
           ],

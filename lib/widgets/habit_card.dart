@@ -1,5 +1,6 @@
 // 习惯卡片：GestureDetector 支持单击 / 双击 / 长按
 import 'package:flutter/material.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/habit.dart';
 
 class HabitCard extends StatelessWidget {
@@ -51,7 +52,7 @@ class HabitCard extends StatelessWidget {
                   Text(habit.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text(
-                    '连续 ${habit.currentStreak} 天 · 每周目标 ${habit.targetPerWeek} 次',
+                    AppLocalizations.of(context)!.habitStreakLine(habit.currentStreak, habit.targetPerWeek),
                     style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
                   ),
                 ],

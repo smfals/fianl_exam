@@ -28,4 +28,11 @@ class PrefsService {
     await _prefs.setInt('launch_count', c);
     return c;
   }
+
+  // 语言：'zh' / 'en' / 'ja'，null 时跟随系统
+  String? get localeCode => _prefs.getString('locale_code');
+  Future<void> setLocaleCode(String? v) async {
+    if (v == null) await _prefs.remove('locale_code');
+    else await _prefs.setString('locale_code', v);
+  }
 }

@@ -1,8 +1,9 @@
-// 登录页：欢迎引导 + 登录 / 注册双模式 + 密码校验
+// 登录页：欢迎引导 + 登录 / 注册双模式 + 密码校验（全量 S.of 国际化）
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import '../services/login_service.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class LoginPage extends StatefulWidget {
   static const routeName = '/login';
@@ -45,6 +46,7 @@ class _State extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final S = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
 
     if (_step == 0) {
@@ -66,11 +68,12 @@ class _State extends State<LoginPage> {
                   child: Icon(Icons.auto_awesome_rounded, size: 56, color: theme.colorScheme.primary),
                 ),
                 const SizedBox(height: 28),
-                Text('心流', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
+                Text(S.appTitle,
+                  style: TextStyle(fontSize: 38, fontWeight: FontWeight.w500, letterSpacing: 6, color: theme.colorScheme.primary)),
                 const SizedBox(height: 4),
-                Text('FocusFlow', style: TextStyle(fontSize: 14, color: Colors.grey.shade500, letterSpacing: 6)),
+                Text(S.appSubtitle, style: TextStyle(fontSize: 11, color: Colors.grey.shade500, letterSpacing: 4)),
                 const SizedBox(height: 24),
-                Text('专注计时 · 习惯打卡 · 心情记录',
+                Text(S.appTagline,
                   style: TextStyle(fontSize: 14, color: Colors.grey.shade700), textAlign: TextAlign.center),
                 const Spacer(),
                 FilledButton(
@@ -79,16 +82,16 @@ class _State extends State<LoginPage> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   ),
                   onPressed: () => setState(() => _step = 1),
-                  child: const Text('登录 / 注册', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  child: Text(S.loginRegister, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 ),
                 const SizedBox(height: 12),
                 TextButton(
                   onPressed: () async {
-                    final anon = '访客${DateTime.now().millisecondsSinceEpoch % 1000}';
+                    final anon = '${S.visitor}${DateTime.now().millisecondsSinceEpoch % 1000}';
                     final u = await LoginService.instance.login(nickname: anon);
                     await _enterShell(u);
                   },
-                  child: Text('稍后再说，先逛逛', style: TextStyle(color: Colors.grey.shade600)),
+                  child: Text(S.later, style: TextStyle(color: Colors.grey.shade600)),
                 ),
                 const SizedBox(height: 32),
               ],
@@ -117,10 +120,10 @@ class _State extends State<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(_mode == 0 ? '欢迎回来' : '欢迎加入',
+                Text(_mode == 0 ? S.welcomeLoginTitle : S.welcomeRegisterTitle,
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
                 const SizedBox(height: 6),
-                Text(_mode == 0 ? '登录账号继续你的专注之旅' : '创建一个账号，数据更安全',
+                Text(_mode == 0 ? S.welcomeLoginSub : S.welcomeRegisterSub,
                   style: TextStyle(color: Colors.grey.shade500)),
                 const SizedBox(height: 20),
 
@@ -132,8 +135,8 @@ class _State extends State<LoginPage> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(children: [
-                    Expanded(child: _modeTab(0, '登录')),
-                    Expanded(child: _modeTab(1, '注册')),
+                    Expanded(child: _modeTab(0, S.login)),
+                    Expanded(child: _modeTab(1, S.register)),
                   ]),
                 ),
                 const SizedBox(height: 24),
@@ -141,14 +144,14 @@ class _State extends State<LoginPage> {
                 // 昵称
                 TextFormField(
                   controller: _nickCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '昵称 *',
-                    hintText: '例如：小明',
-                    prefixIcon: Icon(Icons.person_outline_rounded),
+                  decoration: InputDecoration(
+                    labelText: S.nickname,
+                    hintText: S.nicknameHint,
+                    prefixIcon: const Icon(Icons.person_outline_rounded),
                   ),
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) return '请输入昵称';
-                    if (v.trim().length > 12) return '昵称不超过 12 字';
+                    if (v == null || v.trim().isEmpty) return S.nicknameEmpty;
+                    if (v.trim().length > 12) return S.nicknameTooLong;
                     return null;
                   },
                 ),
@@ -158,8 +161,8 @@ class _State extends State<LoginPage> {
                   controller: _pwdCtrl,
                   obscureText: _obscure,
                   decoration: InputDecoration(
-                    labelText: '密码 *',
-                    hintText: '至少 6 位',
+                    labelText: S.password,
+                    hintText: S.passwordHint,
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
                       icon: Icon(_obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined),
@@ -167,8 +170,8 @@ class _State extends State<LoginPage> {
                     ),
                   ),
                   validator: (v) {
-                    if (v == null || v.isEmpty) return '请输入密码';
-                    if (v.length < 6) return '密码至少 6 位';
+                    if (v == null || v.isEmpty) return S.passwordEmpty;
+                    if (v.length < 6) return S.passwordTooShort;
                     return null;
                   },
                 ),
@@ -178,7 +181,7 @@ class _State extends State<LoginPage> {
                     controller: _pwd2Ctrl,
                     obscureText: _obscure2,
                     decoration: InputDecoration(
-                      labelText: '确认密码 *',
+                      labelText: S.confirmPassword,
                       prefixIcon: const Icon(Icons.lock_outline_rounded),
                       suffixIcon: IconButton(
                         icon: Icon(_obscure2 ? Icons.visibility_off_outlined : Icons.visibility_outlined),
@@ -186,24 +189,24 @@ class _State extends State<LoginPage> {
                       ),
                     ),
                     validator: (v) {
-                      if (v == null || v.isEmpty) return '请再次输入密码';
-                      if (v != _pwdCtrl.text) return '两次输入的密码不一致';
+                      if (v == null || v.isEmpty) return S.confirmPasswordEmpty;
+                      if (v != _pwdCtrl.text) return S.passwordNotMatch;
                       return null;
                     },
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _emailCtrl,
-                    decoration: const InputDecoration(
-                      labelText: '邮箱（可选）',
-                      hintText: '用于导出数据时标记身份',
-                      prefixIcon: Icon(Icons.mail_outline_rounded),
+                    decoration: InputDecoration(
+                      labelText: S.emailOptional,
+                      hintText: S.emailHint,
+                      prefixIcon: const Icon(Icons.mail_outline_rounded),
                     ),
                     keyboardType: TextInputType.emailAddress,
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) return null;
                       final re = RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$');
-                      if (!re.hasMatch(v.trim())) return '邮箱格式不正确';
+                      if (!re.hasMatch(v.trim())) return S.emailInvalid;
                       return null;
                     },
                   ),
@@ -218,27 +221,28 @@ class _State extends State<LoginPage> {
                   onPressed: _loading ? null : _submit,
                   child: _loading
                       ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white))
-                      : Text(_mode == 0 ? '登录' : '注册并登录', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      : Text(_mode == 0 ? S.login : S.registerAndLogin, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 ),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(_mode == 0 ? '还没有账号？' : '已有账号？',
+                    Text(_mode == 0 ? S.noAccountYet : S.hasAccount,
                       style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                    const SizedBox(width: 4),
                     GestureDetector(
                       onTap: () {
                         _formKey.currentState?.reset();
                         setState(() => _mode = _mode == 0 ? 1 : 0);
                       },
-                      child: Text(_mode == 0 ? '去注册' : '去登录',
+                      child: Text(_mode == 0 ? S.goRegister : S.goLogin,
                         style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w600, fontSize: 13)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  '所有数据保存在本地，密码经系统加密存储，不会上传。',
+                  S.allDataLocal,
                   style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
                   textAlign: TextAlign.center,
                 ),
@@ -276,11 +280,11 @@ class _State extends State<LoginPage> {
   }
 
   Future<void> _submit() async {
+    final S = AppLocalizations.of(context)!;
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
       if (_mode == 0) {
-        // 登录
         final err = await LoginService.instance.verifyLogin(
           nickname: _nickCtrl.text, password: _pwdCtrl.text,
         );
@@ -288,7 +292,6 @@ class _State extends State<LoginPage> {
         final u = await LoginService.instance.loginRegistered(_nickCtrl.text);
         await _enterShell(u);
       } else {
-        // 注册
         final err = await LoginService.instance.register(
           nickname: _nickCtrl.text,
           password: _pwdCtrl.text,

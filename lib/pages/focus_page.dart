@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/focus_session.dart';
 import '../providers/app_state.dart';
 import '../services/db_service.dart';
@@ -96,11 +97,12 @@ class _State extends State<FocusPage> {
     ));
     if (_mode == _Mode.work) _completedWorkSessions++;
     if (!mounted) return;
+    final S = AppLocalizations.of(context)!;
     // SnackBar 提示
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(_mode == _Mode.work
-          ? '完成一个番茄钟！休息一下吧 🍅'
-          : '休息结束，开始新一轮专注！'),
+          ? S.focusSnackWork
+          : S.focusSnackBreak),
       duration: const Duration(seconds: 2),
     ));
     // 自动切换
@@ -120,6 +122,7 @@ class _State extends State<FocusPage> {
 
   @override
   Widget build(BuildContext context) {
+    final S = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final pct = _total.inSeconds == 0 ? 0.0 : 1 - _remaining.inSeconds / _total.inSeconds;
     final mm = _remaining.inMinutes.remainder(60).toString().padLeft(2, '0');
@@ -129,7 +132,7 @@ class _State extends State<FocusPage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent, elevation: 0,
-        title: const Text('专注计时', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(S.focusTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: RefreshIndicator(
         onRefresh: _loadRecent,
@@ -147,8 +150,8 @@ class _State extends State<FocusPage> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _modeChip(isWork, '工作', Icons.work_rounded),
-                    _modeChip(!isWork, '休息', Icons.coffee_rounded),
+                    _modeChip(isWork, S.focusModeWork, Icons.work_rounded),
+                    _modeChip(!isWork, S.focusModeBreak, Icons.coffee_rounded),
                   ],
                 ),
               ),
@@ -168,7 +171,7 @@ class _State extends State<FocusPage> {
                     Text('$mm:$ss', style: TextStyle(fontSize: 48, fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
                     const SizedBox(height: 6),
                     Text(
-                      '${isWork ? '工作' : '休息'} · 今日 ${_completedWorkSessions + 1}',
+                      '${isWork ? S.focusModeWork : S.focusModeBreak} · #${_completedWorkSessions + 1}',
                       style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
                     ),
                   ],
@@ -191,7 +194,7 @@ class _State extends State<FocusPage> {
                     child: Row(key: ValueKey(_running), mainAxisSize: MainAxisSize.min, children: [
                       Icon(_running ? Icons.pause : Icons.play_arrow_rounded),
                       const SizedBox(width: 4),
-                      Text(_running ? '暂停' : '开始', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      Text(_running ? S.focusPause : S.focusStart, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                     ]),
                   ),
                 ),
@@ -201,20 +204,20 @@ class _State extends State<FocusPage> {
                     minimumSize: const Size(110, 54), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                   onPressed: _reset,
-                  child: const Text('重置', style: TextStyle(fontSize: 15)),
+                  child: Text(S.focusReset, style: const TextStyle(fontSize: 15)),
                 ),
               ],
             ),
             const SizedBox(height: 28),
 
             // 今日记录
-            Text('今日记录', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            Text(S.focusTodayRecord, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             if (_loadingRecent) ...[
               const Center(child: Padding(padding: EdgeInsets.all(32), child: LoadingDots())),
             ] else if (_recent.isEmpty) ...[
-              EmptyState(title: '还没有专注记录', icon: Icons.timer_outlined,
-                subtitle: '开始第一个番茄钟吧'),
+              EmptyState(title: S.focusNoRecord, icon: Icons.timer_outlined,
+                subtitle: S.focusStartFirst),
             ] else ...[
               ..._recent.map((s) {
                 final isW = s.type == 'work';
@@ -242,7 +245,7 @@ class _State extends State<FocusPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${s.durationMin} 分钟 ${isW ? '工作' : '休息'}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                            Text(S.focusSessionLine(s.durationMin, isW ? S.focusModeWork : S.focusModeBreak), style: const TextStyle(fontWeight: FontWeight.w600)),
                             const SizedBox(height: 2),
                             Text('${_timeLabel(s.startTime)}', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
                           ],
@@ -283,4 +286,3 @@ class _State extends State<FocusPage> {
     return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
   }
 }
-

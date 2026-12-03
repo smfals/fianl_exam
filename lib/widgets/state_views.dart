@@ -1,5 +1,6 @@
 // 空态（淡入）+ 加载小圆点（循环动画 completed→reverse）+ 错误态
 import 'package:flutter/material.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class EmptyState extends StatelessWidget {
   final String title;
@@ -106,7 +107,7 @@ class ErrorView extends StatelessWidget {
             Text(message, textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade700)),
             if (onRetry != null) ...[
               const SizedBox(height: 12),
-              FilledButton.tonal(onPressed: onRetry!, child: const Text('重试')),
+              FilledButton.tonal(onPressed: onRetry!, child: Text(AppLocalizations.of(context)!.retry)),
             ],
           ],
         ),

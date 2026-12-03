@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/habit.dart';
 import '../providers/app_state.dart';
 import '../services/db_service.dart';
@@ -66,6 +67,7 @@ class _State extends State<HabitsPage> {
   }
 
   void _onLongPress(Habit h) {
+    final S = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -73,15 +75,15 @@ class _State extends State<HabitsPage> {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('编辑习惯'),
+            ListTile(leading: const Icon(Icons.edit_outlined), title: Text(S.habitsEditAction),
               onTap: () { Navigator.pop(c); _edit(h); }),
-            ListTile(leading: const Icon(Icons.delete_outline, color: Colors.redAccent), title: const Text('删除习惯', style: TextStyle(color: Colors.redAccent)),
+            ListTile(leading: const Icon(Icons.delete_outline, color: Colors.redAccent), title: Text(S.habitsDeleteAction, style: const TextStyle(color: Colors.redAccent)),
               onTap: () async {
                 Navigator.pop(c);
                 final ok = await showDialog<bool>(context: context, builder: (dc) => AlertDialog(
-                  title: const Text('删除习惯？'), content: Text('确定删除「${h.name}」及其所有打卡记录？'),
-                  actions: [TextButton(onPressed: () => Navigator.pop(dc, false), child: const Text('取消')),
-                    FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.redAccent), onPressed: () => Navigator.pop(dc, true), child: const Text('删除'))],
+                  title: Text(S.habitsDeleteTitle), content: Text(S.habitsConfirmDelete(h.name)),
+                  actions: [TextButton(onPressed: () => Navigator.pop(dc, false), child: Text(S.cancel)),
+                    FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.redAccent), onPressed: () => Navigator.pop(dc, true), child: Text(S.delete))],
                 ));
                 if (ok == true) { await DbService.instance.deleteHabit(h.id!); await _load(); if (mounted) context.read<AppState>().refresh(); }
               }),
@@ -93,13 +95,14 @@ class _State extends State<HabitsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final S = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final displayed = _displayed;
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent, elevation: 0,
-        title: const Text('习惯', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(S.habitsTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
@@ -107,7 +110,7 @@ class _State extends State<HabitsPage> {
           await _load();
         },
         icon: const Icon(Icons.add_rounded),
-        label: const Text('新建'),
+        label: Text(S.habitsNew),
       ),
       body: _loading
           ? const Center(child: LoadingDots())
@@ -120,7 +123,7 @@ class _State extends State<HabitsPage> {
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
                   final key = ['all', 'todo', 'done'][i];
-                  final label = ['全部', '未完成', '已完成'][i];
+                  final label = [S.habitsFilterAll, S.habitsFilterUndone, S.habitsFilterDone][i];
                   final sel = _filter == key;
                   return ChoiceChip(
                     label: Text(label), selected: sel,
@@ -136,8 +139,8 @@ class _State extends State<HabitsPage> {
                 child: RefreshIndicator(
                   onRefresh: _load,
                   child: displayed.isEmpty
-                      ? ListView(children: [SizedBox(height: MediaQuery.of(context).size.height * 0.35, child: EmptyState(title: _habits.isEmpty ? '还没有习惯' : '当前筛选下没有习惯', icon: Icons.list_alt_outlined,
-                          subtitle: _habits.isEmpty ? '点右下角「新建」开始' : '切换筛选看看'))])
+                      ? ListView(children: [SizedBox(height: MediaQuery.of(context).size.height * 0.35, child: EmptyState(title: _habits.isEmpty ? S.habitsEmptyNew : S.habitsFilterEmpty, icon: Icons.list_alt_outlined,
+                          subtitle: _habits.isEmpty ? S.habitsEmptyNewHint : S.habitsFilterEmptyHint))])
                       : ListView.builder(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                           itemCount: displayed.length + 1,   // +1 底部留白

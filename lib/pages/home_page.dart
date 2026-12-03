@@ -1,4 +1,4 @@
-﻿// 今日页：问候语 + 格言（先缓存后网络 + 离线回退）+ 专注/习惯数据 + 快捷按钮
+﻿// 今日页：问候语 + 格言（先缓存后网络 + 离线回退）+ 专注/习惯数据 + 快捷按钮（全量 S.of 国际化）
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/db_service.dart';
 import '../widgets/state_views.dart';
 import '../services/login_service.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'focus_page.dart';
 import 'habits_page.dart';
 import 'login_page.dart';
@@ -33,7 +34,6 @@ class _State extends State<HomePage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // 注册 AppState 监听：习惯打卡后回到此 Tab 时自动刷新
     final app = context.read<AppState>();
     app.addListener(_onAppChanged);
   }
@@ -47,7 +47,6 @@ class _State extends State<HomePage> {
 
   Future<void> _boot() async {
     setState(() => _loading = true);
-    // 格言：先缓存后网络（内部已处理）
     final quote = await ApiService.instance.fetchQuote();
     final focusMin = await DbService.instance.todayFocusMinutes();
     final progress = await DbService.instance.todayHabitProgress();
@@ -60,33 +59,35 @@ class _State extends State<HomePage> {
     });
   }
 
-  String _greeting() {
+  String _greeting(S) {
     final h = DateTime.now().hour;
-    if (h < 6) return '夜深了';
-    if (h < 11) return '早安';
-    if (h < 14) return '午安';
-    if (h < 18) return '下午好';
-    return '晚上好';
+    if (h < 6) return S.greetingLateNight;
+    if (h < 11) return S.greetingMorning;
+    if (h < 14) return S.greetingAfternoon;
+    if (h < 18) return S.greetingGoodAfternoon;
+    return S.greetingEvening;
   }
 
   @override
   Widget build(BuildContext context) {
+    final S = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final user = context.watch<AppState>().user;
-    final name = user?.nickname ?? '同学';
+    final name = user?.nickname ?? S.defaultNickname;
     final (done, total) = _habitProgress;
     final pct = total == 0 ? 0.0 : done / total;
+    final locale = Localizations.localeOf(context);
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text('心流', style: TextStyle(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
+        title: Text(S.appTitle, style: TextStyle(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout_rounded),
-            tooltip: '退出登录',
-            onPressed: () => _confirmLogout(),
+            tooltip: S.logout,
+            onPressed: () => _confirmLogout(S),
           ),
         ],
       ),
@@ -107,10 +108,10 @@ class _State extends State<HomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${_greeting()}，$name', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                        Text('${_greeting(S)}，$name', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 4),
                         Text(
-                          DateFormat('M月d日 EEEE', 'zh_CN').format(DateTime.now()),
+                          DateFormat.yMMMEd(locale.languageCode).format(DateTime.now()),
                           style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                         ),
                       ],
@@ -166,12 +167,12 @@ class _State extends State<HomePage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('今日专注', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                              Text(S.todayFocus, style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
                               const SizedBox(height: 4),
                               Row(children: [
                                 Text('$_focusMin', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: theme.colorScheme.primary)),
                                 const SizedBox(width: 6),
-                                Text('分钟', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                                Text(S.minutesUnit, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
                               ]),
                             ],
                           ),
@@ -189,7 +190,7 @@ class _State extends State<HomePage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('习惯完成', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                              Text(S.todayHabit, style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
                               const SizedBox(height: 4),
                               Row(children: [
                                 Text('$done/$total', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: theme.colorScheme.primary)),
@@ -205,7 +206,7 @@ class _State extends State<HomePage> {
                   // 进度条
                   Row(
                     children: [
-                      Text('今日进度', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                      Text(S.todayProgress, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
                       const Spacer(),
                       Text('${(pct * 100).round()}%', style: TextStyle(fontSize: 12, color: theme.colorScheme.primary, fontWeight: FontWeight.w600)),
                     ],
@@ -224,11 +225,11 @@ class _State extends State<HomePage> {
                   // 快捷按钮
                   Row(
                     children: [
-                      Expanded(child: _quickBtn(context, Icons.timer_rounded, '开始专注', theme.colorScheme.primary, () {
+                      Expanded(child: _quickBtn(context, Icons.timer_rounded, S.startFocus, theme.colorScheme.primary, () {
                         context.read<AppState>().setTabCallback?.call(1);
                       })),
                       const SizedBox(width: 12),
-                      Expanded(child: _quickBtn(context, Icons.list_alt_rounded, '我的习惯', theme.colorScheme.secondary, () {
+                      Expanded(child: _quickBtn(context, Icons.list_alt_rounded, S.goHabits, theme.colorScheme.secondary, () {
                         context.read<AppState>().setTabCallback?.call(2);
                       })),
                     ],
@@ -245,9 +246,9 @@ class _State extends State<HomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('小贴士', style: TextStyle(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
+                        Text(S.tipTitle, style: TextStyle(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
                         const SizedBox(height: 4),
-                        Text('完成一个番茄钟后，记得休息 5 分钟，让大脑放松一下。',
+                        Text(S.tipBody,
                           style: TextStyle(fontSize: 12, color: Colors.grey.shade700, height: 1.5)),
                       ],
                     ),
@@ -273,15 +274,15 @@ class _State extends State<HomePage> {
     );
   }
 
-  Future<void> _confirmLogout() async {
+  Future<void> _confirmLogout(S) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('退出登录？'),
-        content: const Text('清除昵称后，下次打开需要重新填写。习惯与专注数据保留。'),
+        title: Text(S.logoutTitle),
+        content: Text(S.logoutConfirm),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('退出')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(S.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(S.logout)),
         ],
       ),
     );
@@ -292,5 +293,3 @@ class _State extends State<HomePage> {
     Navigator.pushReplacementNamed(context, LoginPage.routeName);
   }
 }
-
-

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'home_page.dart';
 import 'focus_page.dart';
 import 'habits_page.dart';
@@ -22,20 +23,20 @@ class _State extends State<AppShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // 让子页能切 Tab
       context.read<AppState>().setTabCallback = (i) => setState(() => _index = i);
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final S = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final tabs = [
-      _Tab(Icons.home_rounded, '今日'),
-      _Tab(Icons.timer_rounded, '专注'),
-      _Tab(Icons.list_alt_rounded, '习惯'),
-      _Tab(Icons.bar_chart_rounded, '统计'),
-      _Tab(Icons.person_rounded, '我的'),
+      _Tab(Icons.home_rounded, S.tabToday),
+      _Tab(Icons.timer_rounded, S.tabFocus),
+      _Tab(Icons.list_alt_rounded, S.tabHabits),
+      _Tab(Icons.bar_chart_rounded, S.tabStats),
+      _Tab(Icons.person_rounded, S.tabProfile),
     ];
     return Scaffold(
       body: IndexedStack(
